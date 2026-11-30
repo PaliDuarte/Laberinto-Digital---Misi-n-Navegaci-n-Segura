@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laberinto Digital: Misión Navegación Segura</title>
+<style>
+:root{--bg:#0d0a24;--panel:#1c1550;--line:#4b3fb5;--text:#f6f3ff;--muted:#c3bcf0;--cyan:#3df0ff;--pink:#ff3d9a;--yellow:#ffe14d;--ok:#4dffa6;--bad:#ff5470;--radius:20px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif;color:var(--text);line-height:1.55;font-size:18px;
+  background:linear-gradient(135deg,#0d0a24,#26104f,#0b2b52,#3a0f4d);background-size:300% 300%;animation:bgmove 18s ease infinite;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));overflow-x:hidden}
+@keyframes bgmove{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(rgba(61,240,255,.07) 1px,transparent 1px) 0 0/46px 46px,linear-gradient(90deg,rgba(61,240,255,.07) 1px,transparent 1px) 0 0/46px 46px;
+  animation:grid 6s linear infinite}
+@keyframes grid{to{background-position:0 46px,46px 0}}
+.float{position:fixed;bottom:-60px;z-index:0;pointer-events:none;opacity:.35;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) rotate(360deg)}}
+main{position:relative;z-index:1;max-width:720px;margin:0 auto}
+h1,h2{line-height:1.1;margin:0 0 .5em;font-weight:900}
+h1{font-size:clamp(2.1rem,8vw,3.5rem);letter-spacing:-.02em;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--yellow),var(--cyan));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite;filter:drop-shadow(0 0 14px rgba(255,61,154,.5))}
+@keyframes shine{to{background-position:250% 0}}
+h2{font-size:clamp(1.5rem,5vw,2.1rem);text-shadow:0 0 18px rgba(61,240,255,.6)}
+p{margin:0 0 1em}
+.screen{display:none;background:rgba(28,21,80,.88);backdrop-filter:blur(6px);border:2px solid var(--cyan);border-radius:var(--radius);padding:clamp(18px,5vw,36px);animation:glow 3s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 18px rgba(61,240,255,.35),0 0 0 6px rgba(255,61,154,.08)}50%{box-shadow:0 0 34px rgba(255,61,154,.5),0 0 0 6px rgba(61,240,255,.1)}}
+.screen.active{display:block;animation:pop .45s cubic-bezier(.2,1.4,.4,1),glow 3s ease-in-out .45s infinite}
+@keyframes pop{from{opacity:0;transform:scale(.92) translateY(20px)}to{opacity:1;transform:none}}
+.screen.shake{animation:shake .5s,glow 3s ease-in-out infinite}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.tag{display:inline-block;background:var(--yellow);color:#2a1d00;font-weight:800;border-radius:999px;padding:3px 16px;font-size:.85rem;margin:0 0 14px}
+.lead{color:var(--muted)}
+.hero{font-size:5rem;line-height:1;display:block;animation:bob 2s ease-in-out infinite;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+.mascot{font-size:3.2rem;line-height:1;display:inline-block;animation:bob 2s ease-in-out infinite;vertical-align:middle;margin-right:10px}
+.mascot.jump{animation:jump .7s 2}
+.mascot.no{animation:shake .5s}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-4deg)}}
+@keyframes jump{40%{transform:translateY(-34px) scale(1.2) rotate(12deg)}}
+.head{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+button{font:inherit;font-weight:800;cursor:pointer;border-radius:16px;padding:16px 20px;min-height:58px;width:100%;text-align:left;color:var(--text);background:var(--panel);border:2px solid var(--line);transition:transform .12s,border-color .15s,box-shadow .15s}
+button:hover{border-color:var(--pink);box-shadow:0 0 18px rgba(255,61,154,.5);transform:translateY(-2px)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
+.primary{background:linear-gradient(90deg,var(--pink),#ff8a3d);color:#fff;border:0;text-align:center;font-size:1.15rem;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,61,154,.0),0 0 28px rgba(255,61,154,.8)}}
+.options{display:grid;gap:12px;margin-top:14px}
+.options.hide{display:none}
+.opt{animation:slide .4s backwards}
+.opt:nth-child(2){animation-delay:.12s}
+@keyframes slide{from{opacity:0;transform:translateX(-40px)}}
+.letter{display:inline-block;background:linear-gradient(135deg,var(--cyan),var(--pink));color:#10062a;border-radius:9px;padding:0 10px;margin-right:10px}
+.map{display:flex;align-items:center;margin:0 0 22px;padding:0;list-style:none}
+.map li{display:flex;align-items:center;flex:1}
+.map li:last-child{flex:0}
+.dot{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;border:3px solid var(--line);background:var(--bg);color:var(--muted);flex:none}
+.bar{flex:1;height:7px;background:var(--line);margin:0 6px;border-radius:4px}
+.map li.done .dot{background:var(--ok);border-color:var(--ok);color:#052d1a}
+.map li.done .bar{background:linear-gradient(90deg,var(--ok),var(--cyan))}
+.map li.now .dot{border-color:var(--yellow);color:var(--yellow);animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.18);box-shadow:0 0 20px var(--yellow)}}
+.chat{background:rgba(13,10,36,.85);border:2px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;min-height:74px}
+.who{font-size:.8rem;color:var(--cyan);margin:0 0 3px;font-weight:700}
+.msg{background:var(--panel);border-radius:4px 16px 16px 16px;padding:10px 14px;margin:0 0 10px;max-width:92%;animation:msgin .35s cubic-bezier(.2,1.4,.4,1)}
+.msg.you{margin-left:auto;background:#7a1f55;border-radius:16px 4px 16px 16px}
+.msg.you .who{color:var(--yellow)}
+@keyframes msgin{from{opacity:0;transform:translateY(14px) scale(.9)}}
+.typing span{display:inline-block;width:9px;height:9px;margin:0 2px;border-radius:50%;background:var(--muted);animation:dots 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes dots{50%{transform:translateY(-7px);background:var(--cyan)}}
+.fb{border-radius:16px;padding:18px;margin-top:18px;border:2px solid;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.fb.bad{border-color:var(--bad);background:rgba(255,84,112,.12)}
+.fb.good{border-color:var(--ok);background:rgba(77,255,166,.12)}
+.fb strong{display:block;font-size:1.25rem;margin-bottom:6px}
+.fb ul{margin:0 0 1em;padding-left:1.2em}
+.keys{display:grid;gap:12px;margin:18px 0 24px}
+.key{background:var(--panel);border-left:7px solid var(--yellow);border-radius:14px;padding:14px 16px;animation:slide .5s backwards}
+.key:nth-child(2){animation-delay:.2s;border-color:var(--cyan)}.key:nth-child(3){animation-delay:.4s;border-color:var(--pink)}
+.key b{display:block;color:var(--yellow)}
+.key p{margin:.3em 0 0}
+.key em{font-style:normal;font-weight:800;color:var(--cyan)}
+.hint{font-size:.9rem;color:var(--muted);margin:16px 0 0}
+#snd{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:5;width:54px;min-height:54px;padding:0;text-align:center;font-size:1.6rem;border-radius:50%;display:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.float{display:none}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<button id="snd" type="button" aria-label="Silenciar música" title="Música">🔊</button>
+<main>
+
+<section id="inicio" class="screen active" aria-labelledby="t-inicio">
+  <span class="hero" aria-hidden="true">🦊</span>
+  <span class="tag">Misión secreta</span>
+  <h1 id="t-inicio">Laberinto Digital: Misión Navegación Segura</h1>
+  <p class="lead">Sos un o una estudiante que pasa la tarde jugando en línea y charlando en redes. Todo parece normal, hasta que alguien desconocido se te acerca.</p>
+  <p>Vas a pasar por <strong>3 estaciones</strong>. En cada una elegís qué hacer para cuidar tu intimidad. Si te equivocás, no pasa nada: leés por qué y lo intentás de nuevo.</p>
+  <p>¿Lográs salir del laberinto?</p>
+  <button class="primary" id="btn-empezar" type="button">▶ Empezar la misión</button>
+</section>
+
+<section id="nodo" class="screen" aria-labelledby="t-nodo">
+  <ol class="map" id="mapa" aria-label="Progreso de la misión"></ol>
+  <span class="tag" id="n-tag"></span>
+  <div class="head"><span class="mascot" id="mascot" aria-hidden="true">🦊</span><h2 id="t-nodo" tabindex="-1"></h2></div>
+  <p class="lead" id="n-intro"></p>
+  <div class="chat" id="n-chat" role="log" aria-label="Chat"></div>
+  <div id="n-ask" class="options hide"><p style="margin:0"><strong>¿Qué hacés?</strong></p></div>
+  <div class="options hide" id="n-opts"></div>
+  <div id="n-fb" aria-live="polite"></div>
+</section>
+
+<section id="final" class="screen" aria-labelledby="t-final">
+  <span class="hero" aria-hidden="true">🏆</span>
+  <span class="tag">¡Misión cumplida!</span>
+  <h2 id="t-final" tabindex="-1">¡Saliste del laberinto!</h2>
+  <p>Felicitaciones: protegiste tu intimidad, no cediste a la presión y pediste ayuda. Eso es navegar seguro.</p>
+  <div class="keys">
+    <div class="key"><b>1. Proteger tus datos y tu intimidad</b><p>Tu cuerpo, tus fotos y tu vida privada son tuyos. Nadie tiene derecho a pedírtelos y podés decir que no, aunque te halaguen o insistan.</p></div>
+    <div class="key"><b>2. Guardar las evidencias</b><p>No borres el chat. Sacá capturas de pantalla (mensajes, usuario, fecha y hora): sirven para hacer la denuncia.</p></div>
+    <div class="key"><b>3. Pedir ayuda: no estás solo ni sola</b><p>Contale a una persona adulta de confianza. Podés llamar a la <em>Línea 137</em> (nacional, gratuita, las 24 horas) o consultar a la <em>UFECI</em>, la Unidad Fiscal Especializada en Ciberdelincuencia.</p></div>
+  </div>
+  <button class="primary" id="btn-again" type="button">↻ Jugar de nuevo</button>
+  <p class="hint">La culpa nunca es de quien recibe la presión. Si algo así te pasó, pedí ayuda.</p>
+</section>
+</main>
+
+<script>
+(function(){
+"use strict";
+var ESCENARIOS=[[
+{tag:"Estación 1 · Perfil sospechoso",titulo:"Un desconocido te elogia",intro:"Estás jugando en línea. Un usuario que no conocés te escribe en el chat del juego.",
+ chat:[["@Fenix_Pro","¡Qué bien jugás! Sos de lo mejor que vi 😎"],["@Fenix_Pro","Pasemos a un chat privado fuera del juego. Pero no le cuentes a nadie, ¿dale?"]],
+ opciones:[
+ {texto:"Aceptar y pasar al chat privado.",ok:false,titulo:"Cuidado: esa es una trampa",
+  fb:["Los elogios exagerados sirven para ganarse tu confianza rápido.","Pedirte que pasen a un chat privado y que no le cuentes a nadie es una técnica de aislamiento: busca que ninguna persona adulta pueda cuidarte.","Un secreto que te piden ocultar a tu familia es una señal de alerta."]},
+ {texto:"Decirle que preferís hablar solo por el chat público del juego.",ok:true,titulo:"¡Muy bien!",
+  fb:["Mantenerte en el chat público te protege. Pusiste un límite claro y seguís en control.","Pasás a la siguiente estación."]}]},
+{tag:"Estación 2 · Presión emocional",titulo:"Te piden una foto íntima",intro:"El perfil no se rinde. Ahora te escribe por mensaje directo.",
+ chat:[["@Fenix_Pro","Che, hablemos más en confianza. Mandame una foto tuya sin ropa."],["@Fenix_Pro","Si confiás en mí, mandala. Queda entre nosotros 🤫"]],
+ opciones:[
+ {texto:"Enviar la foto para no hacerle sentir mal a esa persona.",ok:false,titulo:"Ojo: así funciona la presión",
+  fb:["Nadie que te respete te pide una foto íntima ni usa tu confianza para presionarte.","Sin tu consentimiento libre, no hay forma sana de compartir imágenes: acá hay presión y manipulación emocional.","Riesgos: una vez enviada, perdés el control. Puede copiarse, difundirse o usarse para amenazarte. Y pedir o compartir fotos íntimas de menores es un delito."]},
+ {texto:"Negarme con firmeza y marcar un límite claro: «No. No voy a mandar fotos».",ok:true,titulo:"¡Excelente decisión!",
+  fb:["Decir que no es tu derecho, aunque la otra persona insista o se enoje.","Una persona que respeta límites no necesita que le demuestres confianza con fotos."]}]},
+{tag:"Estación 3 · Amenazas y ayuda",titulo:"Aparecen las amenazas",intro:"Ante tu «no», el perfil cambia de tono. Esta es la estación final.",
+ chat:[["@Fenix_Pro","Qué pesada/o. Si no me hacés caso te bloqueo y cuento cosas tuyas por todos lados."],["Vos","No. Dejá de escribirme."]],
+ opciones:[
+ {texto:"Borrar todo el chat por miedo y guardarme el secreto.",ok:false,titulo:"No borres las pruebas",
+  fb:["Es normal sentir miedo, pero borrar el chat elimina la evidencia que se necesita para hacer la denuncia.","Guardarte el secreto te deja solo o sola con el problema, y es justo lo que busca quien amenaza.","Contá lo que pasa: pedir ayuda no es un fracaso."]},
+ {texto:"Guardar capturas, no borrar el chat, bloquear la cuenta y pedir ayuda a una persona adulta de confianza o llamar a la Línea 137 / UFECI.",ok:true,titulo:"¡Esa es la jugada ganadora!",
+  fb:["Guardaste las pruebas, cortaste el contacto y buscaste apoyo. Así se enfrentan las amenazas.","¡Se abre la puerta de salida del laberinto!"]}]}],
+[
+{tag:"Estación 1 · Perfil sospechoso",titulo:"Un perfil nuevo te sigue",intro:"Subís una foto a tu red social y te empieza a seguir una cuenta que no conocés.",
+ chat:[["@lu.vera16","Hola! Soy de 16 y vivo cerca. Tus fotos son lo más 😍"],["@lu.vera16","Pasate a mi otro WhatsApp así charlamos más tranqui. Y no le digas a tu familia, se ponen pesados."]],
+ opciones:[
+ {texto:"Pasarle mi número y charlar a escondidas.",ok:false,titulo:"Cuidado: no sabés quién es",fb:["En internet cualquiera puede mentir sobre su edad, su nombre y su foto.","Que te pidan ocultarle la charla a tu familia es una señal de alerta: buscan que nadie te cuide.","Tu número es un dato privado: no se lo des a quien no conocés."]},
+ {texto:"Decirle que no paso mi número a personas que no conozco.",ok:true,titulo:"¡Muy bien!",fb:["Cuidaste tus datos y marcaste un límite desde el principio.","Pasás a la siguiente estación."]}]},
+{tag:"Estación 2 · Presión emocional",titulo:"Te piden videollamada",intro:"La cuenta insiste todos los días con mensajes cada vez más raros.",
+ chat:[["@lu.vera16","Hagamos videollamada. Mostrame cómo sos sin remera, yo también lo hago."],["@lu.vera16","Todas mis amigas lo hacen. No seas aburrido/a 🙄"]],
+ opciones:[
+ {texto:"Hacer la videollamada para no quedar como aburrido o aburrida.",ok:false,titulo:"Ojo: es presión de grupo",fb:["«Todos lo hacen» y «no seas aburrido» son frases para presionarte. No tenés que demostrar nada.","Una videollamada puede grabarse o capturarse sin que te enteres, y después se usa para amenazarte.","Nadie puede obligarte a mostrar tu cuerpo, y decir que no es tu derecho."]},
+ {texto:"Cortar la charla y decir con firmeza: «No voy a hacer eso».",ok:true,titulo:"¡Excelente decisión!",fb:["Decir que no es tu derecho, aunque insistan o se enojen.","Quien te respeta no te presiona para mostrarte."]}]},
+{tag:"Estación 3 · Amenazas y ayuda",titulo:"Amenazan con mostrar todo",intro:"Al ver que no cedés, la cuenta cambia de tono. Es la estación final.",
+ chat:[["@lu.vera16","Si no me mandás algo, le muestro tu chat a todo tu colegio."],["Vos","No voy a mandar nada. No me escribas más."]],
+ opciones:[
+ {texto:"Hacer lo que pide para que no cuente nada.",ok:false,titulo:"Ceder no frena las amenazas",fb:["Quien amenaza suele pedir cada vez más. Ceder no termina el problema.","Cuanto antes lo cuentes a una persona adulta, antes te pueden ayudar.","Recordá: la culpa nunca es tuya, es de quien te amenaza."]},
+ {texto:"Guardar capturas, no borrar el chat, bloquear la cuenta y pedir ayuda a una persona adulta de confianza o llamar a la Línea 137 / UFECI.",ok:true,titulo:"¡Esa es la jugada ganadora!",fb:["Guardaste las pruebas, cortaste el contacto y buscaste apoyo. Así se enfrentan las amenazas.","¡Se abre la puerta de salida del laberinto!"]}
+ ]}
+],
+[
+{tag:"Estación 1 · Perfil sospechoso",titulo:"Un regalo demasiado bueno",intro:"Estás por comprar objetos del juego cuando un jugador te escribe por el chat.",
+ chat:[["@Regalador_X","¡Te regalo 1000 monedas gratis! Solo pasame tu usuario y tu contraseña."],["@Regalador_X","Hablemos por privado y no se lo cuentes a nadie, que se acaban."]],
+ opciones:[
+ {texto:"Pasarle mi usuario y mi contraseña para recibir las monedas.",ok:false,titulo:"Cuidado: es un anzuelo",fb:["Las contraseñas no se comparten con nadie: con ellas pueden robarte la cuenta y hacerse pasar por vos.","Los regalos que parecen demasiado buenos suelen ser una forma de ganar tu confianza.","Pedirte que no se lo cuentes a nadie es una señal de alerta."]},
+ {texto:"Decirle que no comparto contraseñas ni datos, y no pasar al privado.",ok:true,titulo:"¡Muy bien!",fb:["Protegiste tu cuenta y tu información.","Pasás a la siguiente estación."]}]},
+{tag:"Estación 2 · Presión emocional",titulo:"Ahora quiere una foto",intro:"Volvés a conectarte y el jugador te escribe de nuevo.",
+ chat:[["@Regalador_X","Si querés más regalos, mandame una foto tuya en ropa interior. Es un juego, nada más."],["@Regalador_X","Los amigos se confían estas cosas 😉"]],
+ opciones:[
+ {texto:"Mandar la foto para conseguir los regalos.",ok:false,titulo:"Ojo: te quieren manipular",fb:["Nadie debería pedirte fotos íntimas a cambio de regalos. Es una forma de manipulación.","Una vez enviada, perdés el control: puede copiarse, difundirse o usarse para amenazarte.","Pedir fotos íntimas a una persona menor es un delito."]},
+ {texto:"Decir que no con firmeza: «Mis fotos no se regalan ni se venden».",ok:true,titulo:"¡Excelente decisión!",fb:["Tu cuerpo y tus imágenes son tuyos, y ningún regalo cambia eso.","Un límite claro es una muy buena defensa."]}]},
+{tag:"Estación 3 · Amenazas y ayuda",titulo:"Te amenazan con hackearte",intro:"Ante tu «no», el jugador se enoja. Es la estación final.",
+ chat:[["@Regalador_X","Entonces te hackeo la cuenta y le cuento a todos lo que hablamos."],["Vos","No. Voy a avisarle a mi familia."]],
+ opciones:[
+ {texto:"Borrar el chat y no contarle a nadie por vergüenza.",ok:false,titulo:"No borres las pruebas",fb:["Es normal sentir vergüenza o miedo, pero borrar el chat elimina la evidencia para la denuncia.","Guardarte el secreto te deja sola o solo con el problema, y eso es lo que busca quien amenaza.","Contar lo que pasa no es un fracaso, es cuidarte."]},
+ {texto:"Guardar capturas, no borrar el chat, bloquear la cuenta y pedir ayuda a una persona adulta de confianza o llamar a la Línea 137 / UFECI.",ok:true,titulo:"¡Esa es la jugada ganadora!",fb:["Guardaste las pruebas, cortaste el contacto y buscaste apoyo. Así se enfrentan las amenazas.","¡Se abre la puerta de salida del laberinto!"]}
+ ]}
+],
+[
+{tag:"Estación 1 · Perfil sospechoso",titulo:"Dice ser de tu colegio",intro:"Te escribe una cuenta con foto de un chico o una chica que dice ser de otro curso.",
+ chat:[["@mati_2010","Soy de 3° B, ¿no me ubicás? Pasame tu dirección y a qué hora salís así nos vemos."],["@mati_2010","Vení sin avisar a nadie, es un secreto entre nosotros."]],
+ opciones:[
+ {texto:"Pasarle mi dirección y mis horarios.",ok:false,titulo:"Cuidado: tu ubicación es privada",fb:["Cualquiera puede inventar un perfil y decir que es de tu colegio.","Nunca des tu dirección ni tus horarios a alguien que no conocés en persona.","Un encuentro a escondidas de tu familia puede ser muy peligroso."]},
+ {texto:"No pasarle mi dirección ni mis horarios y preguntar en el colegio si esa persona existe.",ok:true,titulo:"¡Muy bien!",fb:["Cuidaste tu ubicación y buscaste confirmar quién es en realidad.","Pasás a la siguiente estación."]}]},
+{tag:"Estación 2 · Presión emocional",titulo:"Te piden una foto íntima",intro:"La cuenta sigue escribiéndote y cambia el tono.",
+ chat:[["@mati_2010","Si sos mi amigo o amiga, mandame una foto íntima. Te juro que no la ve nadie."],["@mati_2010","Si no lo hacés, no te hablo más 😒"]],
+ opciones:[
+ {texto:"Mandarla para que no me deje de hablar.",ok:false,titulo:"Ojo: es chantaje emocional",fb:["«Si no, no te hablo más» es una presión para que cedas por miedo a perder la amistad.","Un «te juro que no la ve nadie» no se puede cumplir: apenas la envías, ya no controlás qué pasa con ella.","Una amistad sana no te pide fotos íntimas."]},
+ {texto:"Decir que no y marcar un límite: «No quiero, y no insistas».",ok:true,titulo:"¡Excelente decisión!",fb:["Podés perder una charla, pero cuidás lo más importante: tu intimidad.","Poner límites es una muestra de fortaleza."]}]},
+{tag:"Estación 3 · Amenazas y ayuda",titulo:"Dicen que tienen capturas",intro:"Ante tu «no», la cuenta amenaza. Es la estación final.",
+ chat:[["@mati_2010","Tengo capturas de tu chat. Si no me mandás lo que pido, las subo."],["Vos","No te voy a mandar nada."]],
+ opciones:[
+ {texto:"Borrar todo y quedarme callada o callado.",ok:false,titulo:"No borres las pruebas",fb:["Borrar los mensajes elimina la evidencia que se necesita para hacer la denuncia.","Quedarte callado o callada es justo lo que busca quien amenaza.","Pedir ayuda a una persona adulta es lo que más te protege."]},
+ {texto:"Guardar capturas, no borrar el chat, bloquear la cuenta y pedir ayuda a una persona adulta de confianza o llamar a la Línea 137 / UFECI.",ok:true,titulo:"¡Esa es la jugada ganadora!",fb:["Guardaste las pruebas, cortaste el contacto y buscaste apoyo. Así se enfrentan las amenazas.","¡Se abre la puerta de salida del laberinto!"]}
+ ]}
+]
+];
+var NODOS=ESCENARIOS[0],ultimo=-1;
+function elegir(){var i;do{i=Math.floor(Math.random()*ESCENARIOS.length)}while(i===ultimo&&ESCENARIOS.length>1);ultimo=i;NODOS=ESCENARIOS[i]}
+var $=function(i){return document.getElementById(i)};
+var paso=0,token=0,reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+
+/* ---------- Audio (sintetizado, sin archivos) ---------- */
+var AC=null,master=null,on=true,next=0,st=0,timer=null;
+var CH=[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]];
+var BASS=[110,87.31,130.81,98];
+function tone(f,t,d,type,v){var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function sched(){while(next<AC.currentTime+.4){
+ var bar=Math.floor(st/8)%4,k=st%8,c=CH[bar],seq=[0,1,2,1,0,1,2,1][k],f=c[seq]*(k%2?2:1);
+ tone(f,next,.16,"square",.035);
+ if(k===0||k===4)tone(BASS[bar],next,.3,"triangle",.12);
+ if(k===2||k===6)tone(c[2]*2,next,.08,"sine",.02);
+ next+=.19;st++}}
+function startMusic(){if(timer)return;next=AC.currentTime+.1;timer=setInterval(sched,100)}
+function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=on?.8:0;master.connect(AC.destination);startMusic()}catch(e){AC=null}}
+function sfx(kind){if(!AC||!on)return;var t=AC.currentTime+.02,i;
+ if(kind==="click")tone(660,t,.08,"square",.06);
+ if(kind==="ok"){[523,659,784,1047].forEach(function(f,i){tone(f,t+i*.08,.25,"triangle",.14)})}
+ if(kind==="bad"){tone(220,t,.25,"sawtooth",.1);tone(150,t+.18,.4,"sawtooth",.1)}
+ if(kind==="msg")tone(880,t,.07,"sine",.06);
+ if(kind==="win"){[523,659,784,659,784,1047,1319].forEach(function(f,i){tone(f,t+i*.12,.35,"triangle",.15)})}}
+var snd=$("snd");
+snd.addEventListener("click",function(){on=!on;snd.textContent=on?"🔊":"🔇";snd.setAttribute("aria-label",on?"Silenciar música":"Activar música");
+ if(master)master.gain.setTargetAtTime(on?.8:0,AC.currentTime,.05)});
+document.addEventListener("visibilitychange",function(){if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+
+/* ---------- Fondo animado ---------- */
+(function(){if(reduce)return;var ic=["🔒","💬","⭐","🛡️","📱","🎮","💜","🔑"];
+ for(var i=0;i<14;i++){var s=el("span","float",ic[i%ic.length]);s.setAttribute("aria-hidden","true");
+  s.style.left=Math.random()*96+"%";s.style.fontSize=(22+Math.random()*30)+"px";
+  s.style.animationDuration=(12+Math.random()*16)+"s";s.style.animationDelay=(-Math.random()*20)+"s";document.body.appendChild(s)}})();
+
+/* ---------- Confeti ---------- */
+var cv=$("fx"),cx=cv.getContext("2d"),parts=[],raf=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener("resize",size);
+function confetti(n){if(reduce)return;var cols=["#3df0ff","#ff3d9a","#ffe14d","#4dffa6","#ff8a3d"];
+ for(var i=0;i<n;i++)parts.push({x:Math.random()*cv.width,y:-20-Math.random()*200,vx:Math.random()*4-2,vy:2+Math.random()*4,r:4+Math.random()*6,c:cols[i%5],a:Math.random()*6});
+ if(!raf)loop()}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);
+ parts.forEach(function(p){p.x+=p.vx+Math.sin(p.a)*1.5;p.y+=p.vy;p.a+=.1;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.r,p.r*1.6)});
+ parts=parts.filter(function(p){return p.y<cv.height+20});
+ raf=parts.length?requestAnimationFrame(loop):(cx.clearRect(0,0,cv.width,cv.height),0)}
+
+/* ---------- Juego ---------- */
+function mostrar(id){["inicio","nodo","final"].forEach(function(s){$(s).classList.toggle("active",s===id)});window.scrollTo(0,0)}
+function mapa(){var ol=$("mapa");ol.innerHTML="";
+ for(var i=0;i<=NODOS.length;i++){var li=el("li",i<paso?"done":i===paso?"now":""),meta=i===NODOS.length;
+  var d=el("span","dot",meta?"🏁":i<paso?"✓":String(i+1));
+  d.setAttribute("aria-label",meta?"Salida":"Estación "+(i+1)+(i<paso?" completada":i===paso?" actual":""));
+  li.appendChild(d);if(!meta)li.appendChild(el("span","bar"));ol.appendChild(li)}}
+function mascota(c){var m=$("mascot");m.className="mascot";void m.offsetWidth;if(c)m.className="mascot "+c}
+function bloquear(v){Array.prototype.forEach.call($("n-opts").querySelectorAll("button"),function(b){b.disabled=v})}
+
+function cargar(){
+ var n=NODOS[paso],my=++token;mapa();mascota();
+ $("n-tag").textContent=n.tag;$("t-nodo").textContent=n.titulo;$("n-intro").textContent=n.intro;
+ $("n-fb").innerHTML="";$("n-ask").classList.add("hide");$("n-opts").classList.add("hide");
+ var chat=$("n-chat");chat.innerHTML="";
+ var o=$("n-opts");o.innerHTML="";
+ n.opciones.slice().sort(function(){return Math.random()-.5}).forEach(function(op,i){var b=el("button","opt");b.type="button";b.appendChild(el("span","letter",i?"B":"A"));b.appendChild(document.createTextNode(op.texto));b.addEventListener("click",function(){responder(op)});o.appendChild(b)});
+ mostrar("nodo");$("t-nodo").focus({preventScroll:true});
+ var i=0;
+ (function siguiente(){
+  if(my!==token)return;
+  if(i>=n.chat.length){$("n-ask").classList.remove("hide");$("n-opts").classList.remove("hide");return}
+  var m=n.chat[i],typ=el("div","msg");typ.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  if(m[0]!=="Vos")chat.appendChild(typ);
+  setTimeout(function(){if(my!==token)return;if(typ.parentNode)typ.remove();
+   var w=el("div","msg"+(m[0]==="Vos"?" you":""));w.appendChild(el("p","who",m[0]));w.appendChild(el("span",null,m[1]));chat.appendChild(w);sfx("msg");i++;setTimeout(siguiente,350)},m[0]==="Vos"?300:1100)
+ })();
+}
+
+function responder(o){
+ var box=$("n-fb");box.innerHTML="";
+ var f=el("div","fb "+(o.ok?"good":"bad"));
+ f.appendChild(el("strong",null,(o.ok?"✅ ":"⚠️ ")+o.titulo));
+ var ul=el("ul");o.fb.forEach(function(t){ul.appendChild(el("li",null,t))});f.appendChild(ul);
+ var b=el("button","primary");b.type="button";bloquear(true);
+ if(o.ok){
+  sfx("ok");mascota("jump");confetti(60);
+  b.textContent=paso===NODOS.length-1?"🚪 Salir del laberinto":"➡ Ir a la siguiente estación";
+  b.addEventListener("click",function(){sfx("click");paso++;if(paso>=NODOS.length){mostrar("final");sfx("win");confetti(220);$("t-final").focus({preventScroll:true})}else cargar()});
+ }else{
+  sfx("bad");mascota("no");var s=$("nodo");s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");
+  b.textContent="↺ Volver a intentar";
+  b.addEventListener("click",function(){sfx("click");box.innerHTML="";bloquear(false);mascota();$("n-opts").querySelector("button").focus()});
+ }
+ f.appendChild(b);box.appendChild(f);b.focus();
+}
+
+$("btn-empezar").addEventListener("click",function(){initAudio();snd.style.display="block";sfx("click");elegir();paso=0;cargar()});
+$("btn-again").addEventListener("click",function(){sfx("click");paso=0;token++;mostrar("inicio");$("btn-empezar").focus()});
+})();
+</script>
+</body>
+</html>
